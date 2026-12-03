@@ -377,7 +377,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <span class="task-title" data-action="select" data-id="${task.id}">${task.title}</span>
         </div>
         <div class="task-right">
-          <span class="task-pomo-counter">🍅 ${task.completedPomos}/${task.estPomos}</span>
+          <span class="task-pomo-counter">🚀 ${task.completedPomos}/${task.estPomos}</span>
           <button class="btn-task-action btn-task-select" data-action="select" data-id="${task.id}" title="Set Active">
             ${task.isActive ? '★' : '☆'}
           </button>

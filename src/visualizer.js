@@ -1,8 +1,9 @@
 /* ==========================================================================
    WhiteSpace — Theme-Aware Dynamic Canvas Visualizer
-   - Clean Dark: Shimmering Ocean Waves
+   - Clean Dark (Night): Darkish Sky, Twinkling Stars & Drifting Light Clouds
    - Midnight Aurora: Silky Smooth Polar Aurora Australis (Top Sky Light Curtains)
    - Emerald Zen: Drifting Zen Leaves
+   - Minimal Light: Warm Sunshine & Drifting Bluish Clouds
    ========================================================================== */
 
 export class AmbientVisualizer {
@@ -18,8 +19,10 @@ export class AmbientVisualizer {
     this.isTimerRunning = false;
     this.hasActiveAudio = false;
 
-    // Initialize Leaf Particles for Emerald Zen theme
+    // Initialize theme-specific particles
     this.initLeaves();
+    this.initNightSky();
+    this.initLightSky();
 
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -30,6 +33,8 @@ export class AmbientVisualizer {
     this.width = this.canvas.width = window.innerWidth;
     this.height = this.canvas.height = window.innerHeight;
     this.initLeaves();
+    this.initNightSky();
+    this.initLightSky();
   }
 
   setTimerState(isRunning) {
@@ -209,6 +214,235 @@ export class AmbientVisualizer {
     );
   }
 
+  // --- Night Sky Initialization (Clean Dark Theme) ---
+  initNightSky() {
+    const w = this.width || 1200;
+    const h = this.height || 800;
+
+    // Twinkling stars
+    const starCount = 135;
+    const starColors = ['255, 255, 255', '219, 234, 254', '254, 243, 199'];
+    this.stars = [];
+    for (let i = 0; i < starCount; i++) {
+      this.stars.push({
+        x: Math.random() * w,
+        y: Math.random() * h * 0.9,
+        radius: 0.5 + Math.random() * 1.4,
+        baseAlpha: 0.25 + Math.random() * 0.65,
+        twinkleSpeed: 1.2 + Math.random() * 2.8,
+        twinklePhase: Math.random() * Math.PI * 2,
+        color: starColors[Math.floor(Math.random() * starColors.length)],
+        hasGlow: Math.random() > 0.82
+      });
+    }
+
+    // Soft drifting light clouds
+    const cloudCount = 8;
+    this.clouds = [];
+    for (let i = 0; i < cloudCount; i++) {
+      const scale = 0.8 + Math.random() * 0.9;
+      const puffCount = 5;
+      const puffs = [];
+      for (let p = 0; p < puffCount; p++) {
+        puffs.push({
+          dx: (p - (puffCount - 1) / 2) * (46 * scale) + (Math.random() - 0.5) * 24,
+          dy: (Math.random() - 0.5) * 24 * scale - (p === 2 ? 14 * scale : 0),
+          r: (55 + Math.random() * 38) * scale
+        });
+      }
+
+      this.clouds.push({
+        x: Math.random() * (w + 300) - 150,
+        y: h * (0.1 + Math.random() * 0.65),
+        scale,
+        speed: 0.14 + Math.random() * 0.22,
+        opacity: 0.065 + Math.random() * 0.065,
+        puffs
+      });
+    }
+  }
+
+  drawCloud(cloud, opacityMultiplier) {
+    const alpha = Math.min(0.22, cloud.opacity * opacityMultiplier);
+    cloud.puffs.forEach(puff => {
+      const px = cloud.x + puff.dx;
+      const py = cloud.y + puff.dy;
+      const grad = this.ctx.createRadialGradient(px, py, 0, px, py, puff.r);
+      grad.addColorStop(0, `rgba(226, 232, 240, ${alpha})`);
+      grad.addColorStop(0.5, `rgba(186, 200, 224, ${alpha * 0.45})`);
+      grad.addColorStop(1, 'rgba(148, 163, 184, 0)');
+
+      this.ctx.fillStyle = grad;
+      this.ctx.beginPath();
+      this.ctx.arc(px, py, puff.r, 0, Math.PI * 2);
+      this.ctx.fill();
+    });
+  }
+
+  renderNightSky(ampMultiplier, speedMultiplier) {
+    const isZen = document.body.classList.contains('zen-mode');
+
+    // 1. Darkish night sky gradient
+    const skyGrad = this.ctx.createLinearGradient(0, 0, 0, this.height);
+    skyGrad.addColorStop(0, '#050812');
+    skyGrad.addColorStop(0.55, '#0b1324');
+    skyGrad.addColorStop(1, '#151f36');
+    this.ctx.fillStyle = skyGrad;
+    this.ctx.fillRect(0, 0, this.width, this.height);
+
+    // 2. Twinkling stars
+    this.stars.forEach(star => {
+      const twinkle = 0.55 + 0.45 * Math.sin(this.step * star.twinkleSpeed + star.twinklePhase);
+      const alpha = Math.min(1, star.baseAlpha * twinkle * (isZen ? 1.15 : 1));
+
+      if (star.hasGlow) {
+        const glowRadius = star.radius * 3.8;
+        const glow = this.ctx.createRadialGradient(star.x, star.y, 0, star.x, star.y, glowRadius);
+        glow.addColorStop(0, `rgba(${star.color}, ${alpha * 0.65})`);
+        glow.addColorStop(1, `rgba(${star.color}, 0)`);
+        this.ctx.fillStyle = glow;
+        this.ctx.beginPath();
+        this.ctx.arc(star.x, star.y, glowRadius, 0, Math.PI * 2);
+        this.ctx.fill();
+      }
+
+      this.ctx.fillStyle = `rgba(${star.color}, ${alpha})`;
+      this.ctx.beginPath();
+      this.ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+      this.ctx.fill();
+    });
+
+    // 3. Soft drifting light clouds
+    const cloudOpacityMult = (isZen ? 1.25 : 1.0) * (0.9 + (ampMultiplier - 1) * 0.25);
+    this.clouds.forEach(cloud => {
+      cloud.x += cloud.speed * speedMultiplier;
+      const wrapMargin = 220 * cloud.scale;
+      if (cloud.x > this.width + wrapMargin) {
+        cloud.x = -wrapMargin;
+      }
+      this.drawCloud(cloud, cloudOpacityMult);
+    });
+  }
+
+  // --- Light Sky Initialization (Minimal Light Theme) ---
+  initLightSky() {
+    const w = this.width || 1200;
+    const h = this.height || 800;
+
+    const cloudCount = 9;
+    this.lightClouds = [];
+    for (let i = 0; i < cloudCount; i++) {
+      const scale = 0.85 + Math.random() * 0.95;
+      const puffCount = 5;
+      const puffs = [];
+      for (let p = 0; p < puffCount; p++) {
+        puffs.push({
+          dx: (p - (puffCount - 1) / 2) * (48 * scale) + (Math.random() - 0.5) * 22,
+          dy: (Math.random() - 0.5) * 22 * scale - (p === 2 ? 15 * scale : 0),
+          r: (54 + Math.random() * 38) * scale
+        });
+      }
+
+      this.lightClouds.push({
+        x: Math.random() * (w + 300) - 150,
+        y: h * (0.14 + Math.random() * 0.65),
+        scale,
+        speed: 0.16 + Math.random() * 0.24,
+        opacity: 0.34 + Math.random() * 0.22,
+        puffs
+      });
+    }
+  }
+
+  drawBluishCloud(cloud, opacityMultiplier) {
+    const alpha = Math.min(0.65, cloud.opacity * opacityMultiplier);
+    cloud.puffs.forEach(puff => {
+      const px = cloud.x + puff.dx;
+      const py = cloud.y + puff.dy;
+      const grad = this.ctx.createRadialGradient(px, py, 0, px, py, puff.r);
+      grad.addColorStop(0, `rgba(147, 197, 253, ${alpha})`);
+      grad.addColorStop(0.5, `rgba(186, 220, 255, ${alpha * 0.65})`);
+      grad.addColorStop(1, 'rgba(219, 234, 254, 0)');
+
+      this.ctx.fillStyle = grad;
+      this.ctx.beginPath();
+      this.ctx.arc(px, py, puff.r, 0, Math.PI * 2);
+      this.ctx.fill();
+    });
+  }
+
+  renderLightSky(ampMultiplier, speedMultiplier) {
+    const isZen = document.body.classList.contains('zen-mode');
+
+    // 1. Soft sunny sky gradient
+    const skyGrad = this.ctx.createLinearGradient(0, 0, 0, this.height);
+    skyGrad.addColorStop(0, '#bfdbfe');
+    skyGrad.addColorStop(0.55, '#dbeafe');
+    skyGrad.addColorStop(1, '#eff6ff');
+    this.ctx.fillStyle = skyGrad;
+    this.ctx.fillRect(0, 0, this.width, this.height);
+
+    // 2. Sunshine (warm glow, gentle rays, and soft sun disc)
+    const sunX = this.width * 0.84;
+    const sunY = this.height * 0.16;
+    const pulse = 1 + 0.05 * Math.sin(this.step * 1.4) * ampMultiplier;
+
+    // Subtle rotating sunbeams
+    this.ctx.save();
+    this.ctx.translate(sunX, sunY);
+    this.ctx.rotate(this.step * 0.08 * speedMultiplier);
+    const rayCount = 10;
+    const rayLen = Math.max(this.width, this.height) * 0.55;
+    for (let i = 0; i < rayCount; i++) {
+      const angle = (i / rayCount) * Math.PI * 2;
+      const rayGrad = this.ctx.createLinearGradient(0, 0, Math.cos(angle) * rayLen, Math.sin(angle) * rayLen);
+      rayGrad.addColorStop(0, 'rgba(254, 240, 138, 0.22)');
+      rayGrad.addColorStop(0.6, 'rgba(253, 224, 71, 0.06)');
+      rayGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+
+      this.ctx.fillStyle = rayGrad;
+      this.ctx.beginPath();
+      this.ctx.moveTo(0, 0);
+      this.ctx.arc(0, 0, rayLen, angle - 0.09, angle + 0.09);
+      this.ctx.closePath();
+      this.ctx.fill();
+    }
+    this.ctx.restore();
+
+    // Warm outer sunshine halo
+    const haloRadius = Math.min(this.width, this.height) * 0.42 * pulse;
+    const haloGrad = this.ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, haloRadius);
+    haloGrad.addColorStop(0, 'rgba(254, 240, 138, 0.65)');
+    haloGrad.addColorStop(0.35, 'rgba(253, 224, 71, 0.28)');
+    haloGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+    this.ctx.fillStyle = haloGrad;
+    this.ctx.beginPath();
+    this.ctx.arc(sunX, sunY, haloRadius, 0, Math.PI * 2);
+    this.ctx.fill();
+
+    // Sun core
+    const sunRadius = 46 * pulse;
+    const sunGrad = this.ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, sunRadius);
+    sunGrad.addColorStop(0, 'rgba(254, 249, 195, 0.98)');
+    sunGrad.addColorStop(0.65, 'rgba(253, 224, 71, 0.9)');
+    sunGrad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+    this.ctx.fillStyle = sunGrad;
+    this.ctx.beginPath();
+    this.ctx.arc(sunX, sunY, sunRadius, 0, Math.PI * 2);
+    this.ctx.fill();
+
+    // 3. Drifting bluish clouds
+    const cloudOpacityMult = isZen ? 1.15 : 1.0;
+    this.lightClouds.forEach(cloud => {
+      cloud.x += cloud.speed * speedMultiplier;
+      const wrapMargin = 220 * cloud.scale;
+      if (cloud.x > this.width + wrapMargin) {
+        cloud.x = -wrapMargin;
+      }
+      this.drawBluishCloud(cloud, cloudOpacityMult);
+    });
+  }
+
   // --- Main Animation Loop ---
   start() {
     const render = () => {
@@ -226,9 +460,12 @@ export class AmbientVisualizer {
       } else if (theme === 'aurora') {
         // Midnight Aurora Theme -> Silky Smooth Polar Aurora Curtains
         this.renderRealisticAurora(ampMultiplier, speedMultiplier);
+      } else if (theme === 'dark') {
+        // Clean Dark (Night Mode) -> Darkish Sky, Stars & Light Clouds
+        this.renderNightSky(ampMultiplier, speedMultiplier);
       } else {
-        // Clean Dark & Minimal Light Themes -> Flowing Ocean Waves
-        this.renderWaves(ampMultiplier, speedMultiplier);
+        // Minimal Light Theme -> Sunshine & Bluish Clouds
+        this.renderLightSky(ampMultiplier, speedMultiplier);
       }
 
       this.animId = requestAnimationFrame(render);

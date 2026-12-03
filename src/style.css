@@ -64,21 +64,22 @@
   --border-glow: rgba(16, 185, 129, 0.3);
 }
 
-/* Theme Variant: Minimal Light (Gentle Soft Off-White, Lower Brightness) */
+/* Theme Variant: Minimal Light (Sunny Sky, Bluish Clouds & Yellowish Accents) */
 [data-theme="light"] {
-  --bg-main: #E2E8F0;
-  --bg-card: rgba(255, 255, 255, 0.75);
-  --bg-card-hover: rgba(255, 255, 255, 0.9);
+  --bg-main: #DBEAFE;
+  --bg-card: rgba(255, 255, 255, 0.72);
+  --bg-card-hover: rgba(255, 255, 255, 0.88);
   --bg-element: rgba(15, 23, 42, 0.05);
   --bg-element-hover: rgba(15, 23, 42, 0.08);
   --border-color: rgba(15, 23, 42, 0.1);
+  --border-glow: rgba(245, 158, 11, 0.45);
   --text-primary: #1E293B;
   --text-secondary: #475569;
   --text-muted: #64748B;
-  --accent-primary: #4F46E5;
-  --accent-secondary: #7C3AED;
-  --accent-glow: rgba(79, 70, 229, 0.25);
-  --shadow-card: 0 8px 30px 0 rgba(0, 0, 0, 0.06);
+  --accent-primary: #F59E0B;
+  --accent-secondary: #FBBF24;
+  --accent-glow: rgba(245, 158, 11, 0.35);
+  --shadow-card: 0 8px 30px 0 rgba(30, 58, 138, 0.08);
 }
 
 /* Reset & Base */
@@ -113,7 +114,12 @@ body {
   transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Enhanced Wave Opacity in Zen Mode */
+[data-theme="dark"] #bg-visualizer,
+[data-theme="light"] #bg-visualizer {
+  opacity: 0.94;
+}
+
+/* Enhanced Visualizer Opacity in Zen Mode */
 body.zen-mode #bg-visualizer {
   opacity: 0.95;
 }
@@ -126,6 +132,30 @@ body.zen-mode #bg-visualizer {
   pointer-events: none;
   opacity: 0.25;
   transition: background var(--transition-normal);
+}
+
+[data-theme="dark"] .glow-orb,
+[data-theme="light"] .glow-orb {
+  opacity: 0.14;
+}
+
+/* Light Mode Yellowish Button & Icon Contrast */
+[data-theme="light"] .btn-primary,
+[data-theme="light"] .mode-tab.active,
+[data-theme="light"] .theme-btn.active,
+[data-theme="light"] .brand-logo,
+[data-theme="light"] .btn-add-task,
+[data-theme="light"] .zen-play-btn {
+  color: #1E293B;
+}
+
+[data-theme="light"] .brand-text .badge {
+  color: #B45309;
+}
+
+[data-theme="light"] .sound-card.active,
+[data-theme="light"] .task-item.is-active {
+  background: rgba(245, 158, 11, 0.12);
 }
 
 .orb-1 {

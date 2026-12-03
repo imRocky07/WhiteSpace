@@ -31,21 +31,6 @@ export class MusicEngine {
     // Cleaned & Improved Focus Music Channels
     this.channels = [
       {
-        id: 'procedural-lofi',
-        name: 'Lo-Fi Chill Synthesizer',
-        sub: 'Warm Ambient Chords (Offline)',
-        icon: '🎹',
-        type: 'synth'
-      },
-      {
-        id: 'lofi-beats',
-        name: 'Lo-Fi Focus Radio',
-        sub: '24/7 Chill Hop & Beats',
-        icon: '🎧',
-        type: 'audius',
-        query: 'lofi beats'
-      },
-      {
         id: 'japanese-lofi',
         name: 'Japanese Garden Lo-Fi',
         sub: 'Koto, Bamboo & Chill Beats',
