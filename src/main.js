@@ -538,6 +538,93 @@ document.addEventListener('DOMContentLoaded', () => {
     localStorage.setItem('whitespace_settings', JSON.stringify(s));
   }
 
+  // --- Suggestion / Review Modal ---
+  const btnSuggestion = document.getElementById('btn-suggestion');
+  const modalSuggestion = document.getElementById('modal-suggestion');
+  const btnCloseSuggestion = document.getElementById('btn-close-suggestion');
+  const suggestionForm = document.getElementById('suggestion-form');
+  const suggestionName = document.getElementById('suggestion-name');
+  const suggestionInput = document.getElementById('suggestion-input');
+  const suggestionStatus = document.getElementById('suggestion-status');
+  const btnSendSuggestion = document.getElementById('btn-send-suggestion');
+
+  const BLOCKED_WORDS = [
+    'fuck', 'shit', 'bitch', 'asshole', 'bastard', 'dick', 'pussy', 'cunt',
+    'whore', 'slut', 'motherfucker', 'bullshit', 'crap', 'damn', 'hell',
+    'idiot', 'stupid', 'moron', 'retard', 'faggot', 'nigger', 'nigga',
+    'chutiya', 'bhosdike', 'madarchod', 'behenchod', 'gandu', 'randi', 'harami', 'kamina'
+  ];
+
+  function containsBadWords(text) {
+    const normalized = text.toLowerCase().replace(/[^a-z0-9\s]/g, ' ');
+    return BLOCKED_WORDS.some((word) => new RegExp(`\\b${word}\\b`, 'i').test(normalized));
+  }
+
+  function showSuggestionStatus(message, type) {
+    suggestionStatus.textContent = message;
+    suggestionStatus.className = `suggestion-status is-${type}`;
+  }
+
+  btnSuggestion.addEventListener('click', () => {
+    suggestionStatus.className = 'suggestion-status hidden';
+    suggestionStatus.textContent = '';
+    modalSuggestion.classList.remove('hidden');
+    suggestionName.focus();
+  });
+
+  btnCloseSuggestion.addEventListener('click', () => {
+    modalSuggestion.classList.add('hidden');
+  });
+
+  modalSuggestion.addEventListener('click', (e) => {
+    if (e.target === modalSuggestion) {
+      modalSuggestion.classList.add('hidden');
+    }
+  });
+
+  suggestionForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = suggestionName.value.trim();
+    const message = suggestionInput.value.trim();
+    if (!name || !message) return;
+
+    if (containsBadWords(name) || containsBadWords(message)) {
+      showSuggestionStatus('Please keep your review or suggestion respectful (no bad or curse words).', 'error');
+      return;
+    }
+
+    btnSendSuggestion.disabled = true;
+    btnSendSuggestion.textContent = 'Sending...';
+    suggestionStatus.className = 'suggestion-status hidden';
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
+
+    try {
+      const formData = new FormData();
+      formData.append('Your name', name);
+      formData.append('Message', message);
+      formData.append('_formsubmit_id', '');
+
+      await fetch('https://formsubmit.io/f/74828ddd-b223-42da-81b7-3b3b04e26d4e', {
+        method: 'POST',
+        mode: 'no-cors',
+        body: formData,
+        signal: controller.signal
+      });
+
+      suggestionName.value = '';
+      suggestionInput.value = '';
+      showSuggestionStatus('Thanks for your suggestion! We will look forward to improving our site.', 'success');
+    } catch {
+      showSuggestionStatus('Could not send right now. Please try again later.', 'error');
+    } finally {
+      clearTimeout(timeoutId);
+      btnSendSuggestion.disabled = false;
+      btnSendSuggestion.textContent = 'Send';
+    }
+  });
+
   // --- Keyboard Hotkeys ---
   document.addEventListener('keydown', (e) => {
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
@@ -547,6 +634,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.code === 'Escape') {
       toggleZenMode(false);
       elements.modalSettings.classList.add('hidden');
+      modalSuggestion.classList.add('hidden');
     } else if (e.code === 'Space') {
       e.preventDefault();
       audioEngine.initContext();

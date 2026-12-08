@@ -1322,3 +1322,67 @@ body.zen-mode #zen-music-widget {
   pointer-events: auto !important;
   opacity: 1 !important;
 }
+
+/* Suggestion / Review Modal */
+#btn-suggestion {
+  position: relative;
+}
+
+.suggestion-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--danger);
+  box-shadow: 0 0 6px var(--danger);
+  pointer-events: none;
+}
+
+.suggestion-input,
+.suggestion-textarea {
+  width: 100%;
+  background: var(--bg-element);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-md);
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  outline: none;
+  transition: border-color var(--transition-fast);
+}
+
+.suggestion-textarea {
+  resize: vertical;
+}
+
+.suggestion-input:focus,
+.suggestion-textarea:focus {
+  border-color: var(--accent-primary);
+}
+
+.suggestion-input::placeholder,
+.suggestion-textarea::placeholder {
+  color: var(--text-muted);
+}
+
+.suggestion-status {
+  font-size: 0.85rem;
+  font-weight: 500;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-sm);
+  text-align: center;
+}
+
+.suggestion-status.is-error {
+  color: var(--danger);
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.suggestion-status.is-success {
+  color: var(--success);
+  background: rgba(16, 185, 129, 0.12);
+}
