@@ -6,11 +6,6 @@ node_modules/
 dist/
 build/
 
-# Large Binary Media Files (>100MB GitHub limit)
-public/sounds/
-*.mp3
-*.wav
-
 # Environment Variables & Local Server Logs
 .env
 .env.local
