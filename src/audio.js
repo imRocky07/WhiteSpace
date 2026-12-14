@@ -98,9 +98,75 @@ class AudioEngine {
       sound.audioEl.volume = sound.volume;
     }
 
-    sound.audioEl.play().catch(err => {
-      console.warn(`Error playing local sound ${soundId}:`, err);
+    sound.audioEl.play().catch(() => {
+      this.startProceduralFallback(soundId);
     });
+  }
+
+  startProceduralFallback(soundId) {
+    const sound = this.sounds[soundId];
+    if (!sound || !sound.active || sound.procNodes) return;
+
+    this.initContext();
+    const ctx = this.ctx;
+    const sampleRate = ctx.sampleRate;
+    const bufferSize = sampleRate * 4;
+    const buffer = ctx.createBuffer(1, bufferSize, sampleRate);
+    const data = buffer.getChannelData(0);
+
+    if (soundId === 'brown') {
+      let lastOut = 0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        data[i] = (lastOut + 0.02 * white) / 1.02;
+        lastOut = data[i];
+        data[i] *= 3.2;
+      }
+    } else {
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + white * 0.0555179;
+        b1 = 0.99332 * b1 + white * 0.0750759;
+        b2 = 0.96900 * b2 + white * 0.1538520;
+        b3 = 0.86650 * b3 + white * 0.3104856;
+        b4 = 0.55000 * b4 + white * 0.5329522;
+        b5 = -0.7616 * b5 - white * 0.0168980;
+        data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.08;
+        b6 = white * 0.115926;
+      }
+    }
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    noise.loop = true;
+
+    const filter = ctx.createBiquadFilter();
+    if (soundId === 'rain') {
+      filter.type = 'bandpass';
+      filter.frequency.value = 1100;
+      filter.Q.value = 0.6;
+    } else if (soundId === 'brown') {
+      filter.type = 'lowpass';
+      filter.frequency.value = 320;
+    } else if (soundId === 'binaural') {
+      filter.type = 'bandpass';
+      filter.frequency.value = 650;
+      filter.Q.value = 0.8;
+    } else {
+      filter.type = 'lowpass';
+      filter.frequency.value = 900;
+    }
+
+    const procGain = ctx.createGain();
+    procGain.gain.setValueAtTime(sound.volume, ctx.currentTime);
+
+    noise.connect(filter);
+    filter.connect(procGain);
+    procGain.connect(this.masterGain);
+    noise.start();
+
+    sound.procNodes = { noise, procGain };
   }
 
   stopSound(soundId) {
@@ -114,6 +180,11 @@ class AudioEngine {
     if (sound.gainNode) {
       sound.gainNode.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
     }
+    if (sound.procNodes) {
+      try { sound.procNodes.noise.stop(); } catch {}
+      sound.procNodes.procGain.disconnect();
+      sound.procNodes = null;
+    }
   }
 
   setVolume(soundId, volume) {
@@ -122,7 +193,9 @@ class AudioEngine {
 
     sound.volume = Math.max(0, Math.min(1, volume));
     if (sound.active) {
-      if (sound.gainNode && this.ctx) {
+      if (sound.procNodes && this.ctx) {
+        sound.procNodes.procGain.gain.setTargetAtTime(sound.volume, this.ctx.currentTime, 0.05);
+      } else if (sound.gainNode && this.ctx) {
         sound.gainNode.gain.setTargetAtTime(sound.volume, this.ctx.currentTime, 0.05);
       } else if (sound.audioEl) {
         sound.audioEl.volume = sound.volume;
